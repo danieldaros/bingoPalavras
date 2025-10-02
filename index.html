@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Chá de Bebê – Cartelas de Bingo (2 por página) + Sorteador</title>
+<style>
+  :root {
+    --bg: #ffe5d1;
+    --pink: #ffd7e0;
+    --blue: #cfeff7;
+    --text: #57414a;
+    --accent: #c8577c;
+    --ink: #32252b;
+    --chip: #f6eaf0;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; padding: 14mm; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+    -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+  }
+  .toolbar { position: sticky; top: 0; display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 10mm; z-index: 10; }
+  .toolbar button {
+    padding: .7rem 1.1rem; border: 0; border-radius: 999px; cursor: pointer; font-weight: 700; letter-spacing:.2px;
+    background: white; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12);
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  }
+
+  #cards { display: grid; grid-template-columns: 1fr; gap: 20mm; }
+
+  .sheet { width: 100%; max-width: 740px; margin: 0 auto; background: #fff6f0; border-radius: 18px; padding: 18px 18px 24px; box-shadow: 0 8px 30px rgba(0,0,0,.08); }
+  .head { text-align: center; margin: 4mm 0 6mm 0; position: relative; }
+  .head img { max-width: 60%; height: auto; }
+  .num { position: absolute; right: 14px; top: 10px; font-weight: 800; font-size: 12px; color: #b06; opacity: .45; }
+
+  .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .cell {
+    padding: 12px 8px; height: 110px; width: 100%;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    border-radius: 12px; font-size: 16px; font-weight: 800; line-height: 1.15; box-shadow: inset 0 -2px rgba(0,0,0,.05);
+    word-wrap: break-word; overflow-wrap: break-word; hyphens: auto; /* mantém todos iguais e quebra palavras longas */
+  }
+  .cell.pink { background: var(--pink); }
+  .cell.blue { background: var(--blue); }
+  .free { background: white; position: relative; }
+  .free img { max-width: 80%; max-height: 80%; }
+
+  .footer { margin-top: 10mm; display: flex; align-items: center; justify-content: center; }
+  .footer img { max-width: 40%; height: auto; }
+
+  /* ===== Sorteador (funciona no iPhone/Safari) ===== */
+  .callerWrap { position: fixed; inset: 0; display: none; align-items: stretch; justify-content: stretch; background: rgba(0,0,0,.28); backdrop-filter: blur(2px); z-index: 9999; }
+  .caller { margin: env(safe-area-inset-top) auto env(safe-area-inset-bottom); width: min(920px, 96vw); max-height: 90vh; background: #fffaf7; border-radius: 18px; box-shadow: 0 12px 40px rgba(0,0,0,.24); display: grid; grid-template-rows: auto 1fr auto; overflow: hidden; }
+  .callerHead { display:flex; align-items:center; justify-content: space-between; gap: 8px; padding: 14px 16px; border-bottom: 1px solid #efd9cf; background:#fff; }
+  .callerHead h2 { margin: 0; font-size: 18px; color: var(--ink); }
+  .callerHead .actions { display:flex; gap:8px; }
+  .callerHead button { padding: .55rem .9rem; border-radius: 10px; font-weight:700; }
+
+  .callerMain { display:grid; grid-template-rows: 1fr auto; gap: 12px; padding: 16px; }
+  .currentWord { display:flex; align-items:center; justify-content:center; text-align:center; border-radius: 16px; padding: 18px; background: #ffeef6; border: 2px dashed #f3b5cc; min-height: 180px; }
+  .currentWord .word { font-size: clamp(28px, 8vw, 64px); font-weight: 900; color: #9d3d62; line-height: 1.05; word-break: break-word; hyphens:auto; }
+
+  .history { display:flex; flex-wrap: wrap; gap: 8px; align-content:flex-start; overflow:auto; padding: 8px; border-radius: 12px; background: #fff; border: 1px solid #efd9cf; min-height: 72px; max-height: 28vh; }
+  .chip { padding: .4rem .6rem; border-radius: 999px; background: var(--chip); color: var(--ink); font-weight:700; font-size: 14px; }
+
+  .callerFoot { padding: 12px 16px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; border-top: 1px solid #efd9cf; background:#fff; }
+  .btnPrimary { background: var(--accent); color: white; border: 0; border-radius: 14px; padding: 14px 16px; font-size: 18px; font-weight: 800; -webkit-tap-highlight-color: transparent; }
+  .btnGhost { background: white; color: var(--ink); border: 1px solid #e7c1d0; border-radius: 14px; padding: 14px 16px; font-size: 16px; font-weight: 800; }
+  .btnDanger { background: #8a2f2f; color:white; border:0; border-radius: 14px; padding: 14px 16px; font-size:16px; font-weight:800; }
+
+  .hidden { display: none !important; }
+
+  /* ===== Impressão: 2 cartelas por página, A4 paisagem ===== */
+  @media print {
+    body { background: white; padding: 0; }
+    .toolbar, .callerWrap { display: none !important; }
+
+    @page { size: A4 landscape; margin: 10mm; }
+
+    #cards { display: grid; grid-template-columns: 1fr 1fr; gap: 0; padding: 0; margin: 0; }
+    .sheet { box-shadow: none; margin: 5mm; page-break-inside: avoid; break-inside: avoid; max-width: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="toolbar">
+    <button onclick="shuffleAll()">🔄 Embaralhar cartelas</button>
+    <button onclick="openCaller()">🎲 Abrir sorteador</button>
+    <button onclick="window.print()">🖨️ Imprimir</button>
+  </div>
+
+  <div id="cards"></div>
+
+  <!-- Sorteador -->
+  <div id="callerWrap" class="callerWrap" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="caller" role="document">
+      <div class="callerHead">
+        <h2>🎲 Sorteador de palavras</h2>
+        <div class="actions">
+          <button class="btnGhost" onclick="toggleFullscreen()" title="Tela cheia">⛶ Tela cheia</button>
+          <button class="btnGhost" onclick="closeCaller()" title="Fechar">✕ Fechar</button>
+        </div>
+      </div>
+      <div class="callerMain">
+        <div class="currentWord" aria-live="assertive" aria-atomic="true">
+          <div id="currentWord" class="word">Toque em “Sortear”</div>
+        </div>
+        <div id="history" class="history" aria-label="Palavras sorteadas"></div>
+      </div>
+      <div class="callerFoot">
+        <button id="btnSortear" class="btnPrimary" onclick="drawNext()">🎯 Sortear</button>
+        <button class="btnGhost" onclick="speakWord()">🔊 Falar</button>
+        <button class="btnDanger" onclick="resetDraw()">♻️ Reiniciar</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // ===== Lista enviada pelo usuário =====
+  const ITENS = [
+    "Fralda","Chupeta","Mamadeira","Carrinho","Berço","Naninha","Toalhinha","Manta","Body","Babador","Banheira","Ursinho","Meinha","Luva","Touca","Sabonete","Escova","Pente","Travesseiro","Colônia","Termômetro","Lencinho","Mamãe","Papai","Bico","Chaveiro","Cobertor","Babá","Cadeirinha","Travesseirinho","Mobile","Cueiro","Higiene","Amor","Alegria"
+  ];
+
+  const QTDE_CARTELAS = 20;
+
+  // ===== Utilidades =====
+  const rand = (n) => Math.floor(Math.random() * n);
+  function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j = rand(i+1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  function sample(arr, n){ const c = arr.slice(); shuffle(c); return c.slice(0, n); }
+
+  // ===== Cartelas =====
+  function makeGrid(words){
+    const grid = [];
+    for(let r=0;r<5;r++){
+      for(let c=0;c<5;c++){
+        const isCenter = (r===2 && c===2);
+        const div = document.createElement('div');
+        div.className = 'cell ' + ((r+c)%2? 'blue':'pink') + (isCenter? ' free' : '');
+        if(isCenter){
+          div.innerHTML = '<img src="livre.png" alt="Livre">';
+        } else {
+          div.textContent = words.shift();
+        }
+        grid.push(div);
+      }
+    }
+    return grid;
+  }
+
+  function createCard(n){
+    const sheet = document.createElement('section');
+    sheet.className = 'sheet';
+
+    const head = document.createElement('div');
+    head.className = 'head';
+    head.innerHTML = '<img src="cabecalho.png" alt="Chá de Bebê Bingo">';
+
+    const num = document.createElement('div');
+    num.className = 'num';
+    num.textContent = `#${String(n).padStart(2,'0')}`;
+    head.appendChild(num);
+
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+    const palavras = sample(ITENS, 24); // 24 + centro livre
+    makeGrid(palavras).forEach(el => grid.appendChild(el));
+
+    const foot = document.createElement('div');
+    foot.className = 'footer';
+    foot.innerHTML = '<img src="rodape.png" alt="Boa sorte">';
+
+    sheet.appendChild(head);
+    sheet.appendChild(grid);
+    sheet.appendChild(foot);
+
+    return sheet;
+  }
+
+  function renderAll(){
+    const wrap = document.getElementById('cards');
+    wrap.innerHTML = '';
+    for(let i=1;i<=QTDE_CARTELAS;i++) wrap.appendChild(createCard(i));
+  }
+
+  function shuffleAll(){ renderAll(); window.scrollTo({top:0, behavior:'smooth'}); }
+
+  // ===== Sorteador =====
+  let pool = [];
+  let history = [];
+
+  function initPool(){ pool = shuffle(ITENS.slice()); history = []; updateHistory(); setCurrent('Toque em “Sortear”'); }
+
+  function openCaller(){
+    const wrap = document.getElementById('callerWrap');
+    wrap.style.display = 'flex';
+    wrap.setAttribute('aria-hidden','false');
+    if(pool.length === 0) initPool();
+    // foco acessível no botão
+    setTimeout(()=> document.getElementById('btnSortear')?.focus(), 50);
+  }
+
+  function closeCaller(){
+    const wrap = document.getElementById('callerWrap');
+    wrap.style.display = 'none';
+    wrap.setAttribute('aria-hidden','true');
+  }
+
+  function setCurrent(text){
+    const el = document.getElementById('currentWord');
+    el.textContent = text;
+  }
+
+  function drawNext(){
+    if(pool.length === 0){
+      // reinicia automaticamente quando acabar
+      notify('Fim da lista. Reiniciando…');
+      initPool();
+      return;
+    }
+    const word = pool.shift();
+    history.unshift(word);
+    setCurrent(word);
+    updateHistory();
+    try { if(navigator.vibrate) navigator.vibrate(25); } catch(e){}
+  }
+
+  function updateHistory(){
+    const box = document.getElementById('history');
+    box.innerHTML = '';
+    history.forEach(w => {
+      const chip = document.createElement('span');
+      chip.className = 'chip';
+      chip.textContent = w;
+      box.appendChild(chip);
+    });
+  }
+
+  function resetDraw(){ initPool(); notify('Sorteador reiniciado'); }
+
+  function notify(msg){
+    // breve feedback visual no título
+    const h2 = document.querySelector('.callerHead h2');
+    const old = h2.textContent;
+    h2.textContent = `🎲 ${msg}`;
+    setTimeout(()=> h2.textContent = old, 1100);
+  }
+
+  function toggleFullscreen(){
+    const root = document.documentElement;
+    const el = document.getElementById('callerWrap');
+    const anyDoc = /** @type {any} */ (document);
+    const anyEl = /** @type {any} */ (el);
+
+    if(!document.fullscreenElement && !(anyDoc.webkitFullscreenElement)){
+      (anyEl.requestFullscreen || anyEl.webkitRequestFullscreen || root.requestFullscreen || root.webkitRequestFullscreen)?.call(anyEl || root);
+    } else {
+      (document.exitFullscreen || anyDoc.webkitExitFullscreen)?.call(document);
+    }
+  }
+
+  // Fala a palavra (no iPhone requer interação prévia do usuário; funciona após tocar em qualquer botão)
+  function speakWord(){
+    try {
+      const text = document.getElementById('currentWord').textContent || '';
+      if(!text || /Sortear/.test(text)) return;
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'pt-BR';
+      utter.rate = 1.0; utter.pitch = 1.0; utter.volume = 1.0;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(utter);
+    } catch(e) { /* silencioso no iOS se não suportar */ }
+  }
+
+  // Inicialização
+  renderAll();
+  initPool();
+</script>
+</body>
+</html>
